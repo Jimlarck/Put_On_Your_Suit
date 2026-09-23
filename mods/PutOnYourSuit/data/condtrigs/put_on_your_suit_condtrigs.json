@@ -1,0 +1,46 @@
+[
+  {
+    "strName": "PutOnYourSuit_TIsLooseEVABattery",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [
+      "IsBatteryEVA"
+    ],
+    "aForbids": [],
+    "aTriggers": [
+      "TIsFitContainerSolid"
+    ],
+    "bAND": true
+  },
+  {
+    "strName": "PutOnYourSuit_TIsLooseEVABottle",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [
+      "IsVesselO2",
+      "IsHandheld"
+    ],
+    "aForbids": [],
+    "aTriggers": [
+      "TIsFitContainerSolid"
+    ],
+    "bAND": true
+  },
+  {
+    "strName": "PutOnYourSuit_TIsLooseEVAFilter",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [
+      "IsFilterCO2",
+      "IsBingham"
+    ],
+    "aForbids": [],
+    "aTriggers": [
+      "TIsFitContainerSolid"
+    ],
+    "bAND": true
+  }
+]

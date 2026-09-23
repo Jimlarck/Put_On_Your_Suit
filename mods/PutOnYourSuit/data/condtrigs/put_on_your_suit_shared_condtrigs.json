@@ -1,0 +1,45 @@
+[
+  {
+    "strName": "PutOnYourSuit_TIsWorkingEVASuit",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [
+      "IsEVASuit"
+    ],
+    "aForbids": [
+      "IsDamaged"
+    ],
+    "aTriggers": [],
+    "bAND": true
+  },
+  {
+    "strName": "PutOnYourSuit_TIsEVAComponent",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [],
+    "aForbids": [],
+    "aTriggers": [
+      "PutOnYourSuit_TIsLooseEVABattery",
+      "PutOnYourSuit_TIsLooseEVABottle",
+      "PutOnYourSuit_TIsLooseEVAFilter"
+    ],
+    "bAND": false
+  },
+  {
+    "strName": "PutOnYourSuit_TIsEVACandidate",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [],
+    "aForbids": [],
+    "aTriggers": [
+      "TIsEVAHelmet",
+      "PutOnYourSuit_TIsLooseEVABattery",
+      "PutOnYourSuit_TIsLooseEVABottle",
+      "PutOnYourSuit_TIsLooseEVAFilter"
+    ],
+    "bAND": false
+  }
+]

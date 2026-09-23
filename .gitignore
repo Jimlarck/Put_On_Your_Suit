@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+dist/
+artifacts/
+plugins/
+BepInEx/
+*.user
+*.user.props
+Assembly-CSharp.dll
+UnityEngine*.dll
+__pycache__/
+*.py[cod]
