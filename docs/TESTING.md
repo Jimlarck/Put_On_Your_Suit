@@ -24,7 +24,7 @@ The following are expected behaviors when testing this mod:
 - Preparations should not take equipment from crew or other NPCs
 - Items that are visible but unreachable should cause the preparation to fail.
 - Preparations should not look for and equip pressure suits and helmets
-- Carrying two EVA suits and preparing the clicked one should replace/replace components of the clicked suit rather than the spare.
+- Carrying two EVA suits and preparing the clicked one should replace components on the clicked suit rather than the spare.
 
 
 

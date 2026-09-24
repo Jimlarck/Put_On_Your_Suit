@@ -9,10 +9,12 @@ See [player instructions](mods/PutOnYourSuit/README.md) for behavior and configu
 ## Source layout and release
 
 - `mods/PutOnYourSuit`: complete native data, manifest, packaged README, and distributable assets.
-- `scripts`: optional packaging scripts. they are not required to compile from source.
+- `scripts`: optional helpers for checks, builds, and local packages.
 - `docs`: [docs/NOTES.md](docs/NOTES.md): notes on how this mod works. See [docs/TESTING.md](docs/TESTING.md) for testing information and expected mod behavior. 
 - `src` and `NuGet.Config`: the plugin source and restore configuration.
 - `dist`: generated outputs, excluded from source releases.
+
+See [local release commands](docs/RELEASE.md) for source and install ZIP candidates.
 
 ## Requirements
 
@@ -33,7 +35,7 @@ The compile command does not install the mod, change loading order, launch the g
 ## Manual installation
 
 1. Download the [latest release](https://gitlab.com/jimlarck-src/ostranaut-mods/Put_On_Your_Suit/-/releases) zip.
-2. Extract the folders contents inside your /Ostranauts directory. The folders are already set up so that each file will be written in its respective folder to save you time.
+2. Extract the ZIP contents into the Ostranauts game directory. It contains `Ostranauts_Data` and `BepInEx` at its archive root.
 3. Enable `PutOnYourSuit` after `core`.
 
 The following is an example of what your loading_order.json would look like with just this mod. 
@@ -50,7 +52,7 @@ The following is an example of what your loading_order.json would look like with
 ]
 ```
 
-These commands can be ran from the repository root:
+Run these commands from the source folder:
 
 ```bash
 bash scripts/mod.sh check
@@ -59,11 +61,11 @@ DOTNET_CLI_HOME=/tmp/ostranauts-dotnet bash scripts/mod.sh package --profile tes
 DOTNET_CLI_HOME=/tmp/ostranauts-dotnet bash scripts/mod.sh package --profile workshop --game-dir /path/to/Ostranauts
 ```
 
-`package --profile testing` creates a nested folder structure `(dist/testing/PutOnYourSuit/Ostranauts_Data/Mods/PutOnYourSuit)` that mirrors the local game install path for direct testing. This allows you to test the packaged mod directly by dropping the folder into your game directory. 
+`package --profile testing` creates `dist/testing/PutOnYourSuit/Ostranauts_Data/Mods/PutOnYourSuit` and a DLL under `dist/testing/PutOnYourSuit/BepInEx/plugins`. Copy the contents of `dist/testing/PutOnYourSuit` into the game directory for local testing.
 
 `package --profile workshop` creates a mod directory `(dist/workshop/PutOnYourSuit)` matching the root layout required for Steam Workshop uploads.
 
-The check command parses the JSON and checks its structure and records. It does not compile the plugin. 
+The check command parses the JSON and checks source records. It does not compile the plugin.
 
 Packaging replaces the selected generated output under `dist/`. The Workshop folder includes the native mod at its root and the plugin under `BepInEx/plugins`.
 
@@ -71,4 +73,4 @@ Original mod code is released under the Unlicense; see [LICENSE](LICENSE). Nativ
 
 ## Compatibility
 
-This mod relies on the game's native container cleanup and limits Harmony patches to interaction methods to avoid compatibility issues with other mods. 
+This mod relies on the game's native container cleanup and limits Harmony patches to interaction methods.

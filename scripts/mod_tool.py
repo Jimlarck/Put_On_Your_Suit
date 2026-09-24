@@ -1,8 +1,16 @@
-import argparse, json, os, shutil, subprocess, sys
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
+
 root = Path(__file__).resolve().parents[1]
-native = next((root / "mods").iterdir())
-name = native.name
+name = "PutOnYourSuit"
+native = root / "mods" / name
+project = root / "src" / name / f"{name}.csproj"
+
 parser = argparse.ArgumentParser()
 parser.add_argument("command", choices=("check", "build", "package"))
 parser.add_argument("--profile", choices=("testing", "workshop"))
@@ -13,25 +21,32 @@ if args.command == "package" and not args.profile:
 if args.command != "package" and args.profile:
     parser.error("--profile is only valid with package")
 try:
+    if not native.is_dir():
+        raise ValueError(f"Missing native mod directory: {native}")
+    if not project.is_file():
+        raise ValueError(f"Missing plugin project: {project}")
+
     manifest = json.loads((native / "mod_info.json").read_text(encoding="utf-8-sig"))
     if not isinstance(manifest, list) or len(manifest) != 1:
         raise ValueError("Expected one manifest record")
     for path in native.rglob("*.json"):
         if not isinstance(json.loads(path.read_text(encoding="utf-8-sig")), list):
             raise ValueError(f"Expected record array: {path}")
-    print("Source input checks passed")
-    projects = list((root / "src").glob("*/*.csproj"))
+    print("Source checks passed: required paths, manifest shape, and JSON arrays")
     plugin = None
-    if args.command != "check" and projects:
+    if args.command != "check":
         if not args.game_dir:
             raise ValueError("Plugin builds require --game-dir")
         configuration = "Debug" if args.profile == "testing" else "Release"
-        subprocess.run(["dotnet", "build", str(projects[0]), "--configuration", configuration, f"--property:GameDir={Path(args.game_dir).resolve()}"], check=True, cwd=root)
-        plugin = projects[0].parent / "bin" / configuration / "net472" / f"{name}.dll"
+        build_command = [
+            "dotnet", "build", str(project),
+            "--configuration", configuration,
+            f"--property:GameDir={Path(args.game_dir).resolve()}",
+        ]
+        subprocess.run(build_command, check=True, cwd=root)
+        plugin = project.parent / "bin" / configuration / "net472" / f"{name}.dll"
         if not plugin.is_file():
             raise ValueError(f"Missing built plugin: {plugin}")
-    if args.command == "build" and not projects:
-        print(f"{name} is data-only; no compilation is needed")
     if args.command == "package":
         output = root / "dist" / args.profile / name
         if output.exists():
@@ -43,6 +58,6 @@ try:
             destination = output / "BepInEx/plugins"
             destination.mkdir(parents=True)
             shutil.copy2(plugin, destination / plugin.name)
-        print(f"Package inspected: {output}")
+        print(f"Package created: {output}")
 except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
     sys.exit(f"Error: {error}")
