@@ -5,7 +5,7 @@
     "strModURL": "https://steamcommunity.com/sharedfiles/filedetails/?id=3785482256",
     "strGameVersion": "1.0.0.11",
     "strModVersion": "1.2.5",
-    "strNotes": "Adds Prepare For EVA to working EVA suits. It retrieves and installs required EVA gear, packs conflicting clothing into the worn backpack, and holds the packed backpack in a free hand. If neither hand is free, the backpack is dropped nearby. Set dropBackpack = true in the BepInEx config to always use the original drop behavior. Pressure suits are excluded. Requires BepInEx Mod Loader.",
+    "strNotes": "Adds Prepare For EVA to working EVA suits. It retrieves and installs required EVA gear, packs conflicting clothing into the worn backpack, and holds the packed backpack in a free hand. If neither hand is free, the backpack is dropped nearby. Set dropBackpack = true in the BepInEx config to always drop the packed backpack. Pressure suits are excluded. Requires BepInEx 5.",
     "strWorkshopID": "3785482256",
     "aTags": [
       "QoL",
