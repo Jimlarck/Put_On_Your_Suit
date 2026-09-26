@@ -2,7 +2,7 @@
 
 Adds **Prepare For EVA** to working EVA suits. It finds reachable gear, packs conflicting clothing into a backpack, and equips the suit, helmet, oxygen, battery, and an optional CO2 filter. Requires BepInEx 5; FFU:BR is optional.
 
-[Download ZIP](release/PutOnYourSuit_1.2.5-release.zip)
+[Download ZIP](release/1.2.5/PutOnYourSuit_1.2.5-release.zip)
 
 [Mod details and configuration](mods/PutOnYourSuit/README.md)
 
@@ -18,7 +18,7 @@ Requires Python 3, .NET SDK 8, and an Ostranauts installation. From the reposito
 python3 scripts/mod_tool.py build --game-dir /path/to/Ostranauts
 ```
 
-Creates `release/PutOnYourSuit_1.2.5-release.zip` with the native mod and compiled plugin, ready to extract into the game directory.
+Creates `release/1.2.5/PutOnYourSuit_1.2.5-release.zip` with the native mod and compiled plugin, ready to extract into the game directory.
 
 ## How it works
 

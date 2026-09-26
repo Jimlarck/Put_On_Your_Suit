@@ -15,7 +15,7 @@ project = root / "src" / name / f"{name}.csproj"
 parser = argparse.ArgumentParser(description="Build a local mod install ZIP.")
 parser.add_argument("command", choices=("build", "check"))
 parser.add_argument("--game-dir", default=os.environ.get("OSTRANAUTS_GAME_DIR"))
-parser.add_argument("--output-dir", type=Path, default=root / "release", help="Directory for release ZIPs")
+parser.add_argument("--output-dir", type=Path, help="Output directory (default: release/<version>)")
 args = parser.parse_args()
 try:
     manifest = json.loads((native / "mod_info.json").read_text(encoding="utf-8-sig"))
@@ -44,7 +44,8 @@ try:
         plugin = project.parent / "bin" / "Release" / "net472" / f"{name}.dll"
         if not plugin.is_file():
             raise ValueError(f"Missing built plugin: {plugin}")
-        output = args.output_dir.resolve() / f"{name}_{version}-release.zip"
+        output_dir = args.output_dir or root / "release" / version
+        output = output_dir.resolve() / f"{name}_{version}-release.zip"
         output.parent.mkdir(parents=True, exist_ok=True)
         with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
             for path in sorted(native.rglob("*")):
