@@ -1,76 +1,29 @@
 # Put On Your Suit 1.2.5
 
-Adds Prepare For EVA to working EVA suits. It selects reachable gear, packs clothing that cannot be worn with your EVA suit into the backpack, equips the chosen suit and helmet, and all necessary items for an EVA (o2 can, battery, and optionally a co2 filter). This repository contains the plugin source and native data for maintaining the mod and studying how its EVA preparation action works.
+Adds **Prepare For EVA** to working EVA suits. It finds reachable gear, packs conflicting clothing into a backpack, and equips the suit, helmet, oxygen, battery, and an optional CO2 filter. Requires BepInEx 5; FFU:BR is optional.
 
-See [player instructions](mods/PutOnYourSuit/README.md) for behavior and configuration.
+[Download ZIP](release/PutOnYourSuit_1.2.5-release.zip)
 
-**If you just want to download this mod and install it, visit the [release page](https://gitlab.com/jimlarck-src/ostranaut-mods/Put_On_Your_Suit/-/releases) to download the mod zip.**
+[Mod details and configuration](mods/PutOnYourSuit/README.md)
 
-## Source layout and release
+## Install
 
-- `mods/PutOnYourSuit`: complete native data, manifest, packaged README, and distributable assets.
-- `scripts`: optional helpers for checks, builds, and local packages.
-- `docs`: [docs/NOTES.md](docs/NOTES.md): notes on how this mod works. See [docs/TESTING.md](docs/TESTING.md) for testing information and expected mod behavior. 
-- `src` and `NuGet.Config`: the plugin source and restore configuration.
-- `dist`: generated outputs, excluded from source releases.
+Extract the ZIP into the Ostranauts game directory. Add `PutOnYourSuit` after `core` in `Ostranauts_Data/Mods/loading_order.json`.
 
-See [local release commands](docs/RELEASE.md) for source and install ZIP candidates.
+## Build
 
-## Requirements
+Requires Python 3, .NET SDK 8, and an Ostranauts installation. From the repository root:
 
-Bash and Python 3 are required for the local helper. Plugin builds need .NET SDK 8, access to the feeds in `NuGet.Config` (or an existing package cache), and the game's `Assembly-CSharp.dll`, `UnityEngine.dll`, and `UnityEngine.CoreModule.dll` under `Ostranauts_Data/Managed`. The project targets .NET Framework 4.7.2 and declares BepInEx.Core 5.4.21, BepInEx.Analyzers 1.0.8, and Microsoft.NETFramework.ReferenceAssemblies 1.0.3. Runtime requires BepInEx 5. Compatible and tested with FFU:BR, but not required. 
-
-## Build from source
-
-Install .NET SDK 8 and provide the game assemblies listed under Requirements. From this source folder, run:
-
-```bash
-DOTNET_CLI_HOME=/tmp/ostranauts-dotnet dotnet build src/PutOnYourSuit/PutOnYourSuit.csproj --configuration Release --property:GameDir=/path/to/Ostranauts
+```sh
+python3 scripts/mod_tool.py build --game-dir /path/to/Ostranauts
 ```
 
-The project restores BepInEx and the declared reference assemblies from `NuGet.Config`, then writes the plugin under `src/PutOnYourSuit/bin/Release/`. Copy the resulting DLL to `BepInEx/plugins` and the native folder under `mods/` to the game's Mods directory when testing. Do not copy the source tree into the game.
+Creates `release/PutOnYourSuit_1.2.5-release.zip` with the native mod and compiled plugin, ready to extract into the game directory.
 
-The compile command does not install the mod, change loading order, launch the game, or publish a release.
+## How it works
 
-## Manual installation
+`mods/PutOnYourSuit/data` defines the interactions and conditions. `src/PutOnYourSuit` contains the gear selection, equipment sequence, and Harmony patches. See [implementation notes](docs/NOTES.md) for the entry points and selection rules.
 
-1. Download the [latest release](https://gitlab.com/jimlarck-src/ostranaut-mods/Put_On_Your_Suit/-/releases) zip.
-2. Extract the ZIP contents into the Ostranauts game directory. It contains `Ostranauts_Data` and `BepInEx` at its archive root.
-3. Enable `PutOnYourSuit` after `core`.
+Workshop instructions are in [Blue Bottle Games' official modding guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3748342946).
 
-The following is an example of what your loading_order.json would look like with just this mod. 
-```json
-[
-  {
-    "strName" : "Mod Loading Order",
-    "aLoadOrder" : [
-      "core",
-      "PutOnYourSuit"
-    ],
-    "CORE_MOD_NAME" : "core"
-  }
-]
-```
-
-Run these commands from the source folder:
-
-```bash
-bash scripts/mod.sh check
-DOTNET_CLI_HOME=/tmp/ostranauts-dotnet bash scripts/mod.sh build --game-dir /path/to/Ostranauts
-DOTNET_CLI_HOME=/tmp/ostranauts-dotnet bash scripts/mod.sh package --profile testing --game-dir /path/to/Ostranauts 
-DOTNET_CLI_HOME=/tmp/ostranauts-dotnet bash scripts/mod.sh package --profile workshop --game-dir /path/to/Ostranauts
-```
-
-`package --profile testing` creates `dist/testing/PutOnYourSuit/Ostranauts_Data/Mods/PutOnYourSuit` and a DLL under `dist/testing/PutOnYourSuit/BepInEx/plugins`. Copy the contents of `dist/testing/PutOnYourSuit` into the game directory for local testing.
-
-`package --profile workshop` creates a mod directory `(dist/workshop/PutOnYourSuit)` matching the root layout required for Steam Workshop uploads.
-
-The check command parses the JSON and checks source records. It does not compile the plugin.
-
-Packaging replaces the selected generated output under `dist/`. The Workshop folder includes the native mod at its root and the plugin under `BepInEx/plugins`.
-
-Original mod code is released under the Unlicense; see [LICENSE](LICENSE). Native records, game assets, and dependencies retain their original terms.
-
-## Compatibility
-
-This mod relies on the game's native container cleanup and limits Harmony patches to interaction methods.
+Original mod code is released under the [Unlicense](LICENSE). Game assets and dependencies retain their original terms.

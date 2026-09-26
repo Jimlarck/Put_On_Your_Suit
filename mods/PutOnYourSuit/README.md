@@ -10,25 +10,7 @@ Pressure suits and pressure-suit helmets are never selected. Damaged EVA suits d
 
 ## Install
 
-1. From a source checkout, copy this `PutOnYourSuit` folder into the Mods folder. From an install ZIP, copy its `Ostranauts_Data` and `BepInEx` contents into the game directory. Open the Mods location from Main Menu > Mods > Open Mod Folder.
-2. Enable `PutOnYourSuit` after `core`.
-3. If building from source, copy the Release DLL into the game's `BepInEx/plugins` folder.
-
-The following is an example of what your loading_order.json would look like with just this mod. 
-```json
-[
-  {
-    "strName" : "Mod Loading Order",
-    "aLoadOrder" : [
-      "core",
-      "PutOnYourSuit"
-    ],
-    "CORE_MOD_NAME" : "core"
-  }
-]
-```
-
-Do not keep two copies of the same mod. If installing this locally, unsubscribe from the Workshop version.
+Requires BepInEx 5. Extract the ZIP into the Ostranauts game directory. Add `PutOnYourSuit` after `core` in `Ostranauts_Data/Mods/loading_order.json`.
 
 ## Configuration
 
@@ -36,4 +18,4 @@ After the plugin creates `BepInEx/config/com.jimlarck.putonyoursuit.cfg`, set `d
 
 ## Compatibility
 
-This mod does not require FFU:BR. Historical testing from game versions 1.0.0.7 through 1.0.1.4, with and without FFU:BR, is recorded in the source project's testing notes.
+Tested with game versions 1.0.0.7 to 1.0.1.4, with and without FFU:BR.
