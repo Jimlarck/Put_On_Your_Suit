@@ -1,0 +1,55 @@
+stages:
+  - check
+  - package
+  - release
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v?[0-9]+\.[0-9]+\.[0-9]+$/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+
+check_source:
+  stage: check
+  image: python:3.11-slim
+  script:
+    - python3 scripts/mod_tool.py check
+
+install_zip:
+  stage: package
+  tags:
+    - ostranauts
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  script:
+    - ': "${OSTRANAUTS_GAME_DIR:?Set OSTRANAUTS_GAME_DIR to the runner game directory}"'
+    - python3 scripts/mod_tool.py build --game-dir "$OSTRANAUTS_GAME_DIR" --output-dir release/ci
+  artifacts:
+    name: "put_on_your_suit-$CI_COMMIT_TAG"
+    paths:
+      - release/ci/*.zip
+    reports:
+      dotenv: release/ci/release.env
+    expire_in: never
+
+publish_release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  needs:
+    - job: install_zip
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  script:
+    - echo "Publishing the install ZIP for $CI_COMMIT_TAG"
+  release:
+    name: "Put On Your Suit $CI_COMMIT_TAG"
+    tag_name: "$CI_COMMIT_TAG"
+    description: "Install ZIP built from $CI_COMMIT_SHA. See the repository README for installation instructions."
+    assets:
+      links:
+        - name: "$INSTALL_ZIP_NAME"
+          url: "$INSTALL_ZIP_URL"
+          link_type: package

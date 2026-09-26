@@ -1,63 +1,63 @@
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
+from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
 name = "PutOnYourSuit"
 native = root / "mods" / name
 project = root / "src" / name / f"{name}.csproj"
 
-parser = argparse.ArgumentParser()
-parser.add_argument("command", choices=("check", "build", "package"))
-parser.add_argument("--profile", choices=("testing", "workshop"))
+parser = argparse.ArgumentParser(description="Build a local mod install ZIP.")
+parser.add_argument("command", choices=("build", "check"))
 parser.add_argument("--game-dir", default=os.environ.get("OSTRANAUTS_GAME_DIR"))
+parser.add_argument("--output-dir", type=Path, default=root / "release", help="Directory for release ZIPs")
 args = parser.parse_args()
-if args.command == "package" and not args.profile:
-    parser.error("package requires --profile")
-if args.command != "package" and args.profile:
-    parser.error("--profile is only valid with package")
 try:
-    if not native.is_dir():
-        raise ValueError(f"Missing native mod directory: {native}")
-    if not project.is_file():
-        raise ValueError(f"Missing plugin project: {project}")
-
     manifest = json.loads((native / "mod_info.json").read_text(encoding="utf-8-sig"))
     if not isinstance(manifest, list) or len(manifest) != 1:
         raise ValueError("Expected one manifest record")
+    version = manifest[0]["strModVersion"]
+    project_version = ElementTree.parse(project).findtext("./PropertyGroup/Version")
+    if version != project_version:
+        raise ValueError(f"Manifest version {version} does not match project version {project_version}")
+    tag = os.environ.get("CI_COMMIT_TAG")
+    if tag and tag.removeprefix("v") != version:
+        raise ValueError(f"Release tag {tag} does not match manifest version {version}")
     for path in native.rglob("*.json"):
         if not isinstance(json.loads(path.read_text(encoding="utf-8-sig")), list):
             raise ValueError(f"Expected record array: {path}")
-    print("Source checks passed: required paths, manifest shape, and JSON arrays")
-    plugin = None
-    if args.command != "check":
+    print("Source checks passed")
+    if args.command == "build":
         if not args.game_dir:
             raise ValueError("Plugin builds require --game-dir")
-        configuration = "Debug" if args.profile == "testing" else "Release"
         build_command = [
             "dotnet", "build", str(project),
-            "--configuration", configuration,
+            "--configuration", "Release",
             f"--property:GameDir={Path(args.game_dir).resolve()}",
         ]
         subprocess.run(build_command, check=True, cwd=root)
-        plugin = project.parent / "bin" / configuration / "net472" / f"{name}.dll"
+        plugin = project.parent / "bin" / "Release" / "net472" / f"{name}.dll"
         if not plugin.is_file():
             raise ValueError(f"Missing built plugin: {plugin}")
-    if args.command == "package":
-        output = root / "dist" / args.profile / name
-        if output.exists():
-            shutil.rmtree(output)
-        target = output if args.profile == "workshop" else output / "Ostranauts_Data/Mods" / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(native, target)
-        if plugin:
-            destination = output / "BepInEx/plugins"
-            destination.mkdir(parents=True)
-            shutil.copy2(plugin, destination / plugin.name)
-        print(f"Package created: {output}")
-except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
+        output = args.output_dir.resolve() / f"{name}_{version}-release.zip"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+            for path in sorted(native.rglob("*")):
+                if path.is_file():
+                    archive.write(path, Path("Ostranauts_Data/Mods") / name / path.relative_to(native))
+            archive.write(plugin, Path("BepInEx/plugins") / plugin.name)
+        if os.environ.get("CI_JOB_ID"):
+            artifact_path = output.relative_to(root).as_posix()
+            artifact_url = f"{os.environ['CI_PROJECT_URL']}/-/jobs/{os.environ['CI_JOB_ID']}/artifacts/raw/{artifact_path}"
+            (output.parent / "release.env").write_text(
+                f"INSTALL_ZIP_NAME={output.name}\nINSTALL_ZIP_URL={artifact_url}\n",
+                encoding="utf-8",
+            )
+        print(f"Install ZIP created: {output}")
+except (OSError, ValueError, subprocess.CalledProcessError) as error:
     sys.exit(f"Error: {error}")
