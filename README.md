@@ -12,7 +12,7 @@ Extract the ZIP into the Ostranauts game directory. Add `PutOnYourSuit` after `c
 
 ## Build
 
-Requires Python 3, .NET SDK 8, and an Ostranauts installation. From the repository root:
+Requires Python 3, .NET SDK 10, and an Ostranauts installation. From the repository root:
 
 ```sh
 python3 scripts/mod_tool.py build --game-dir /path/to/Ostranauts
