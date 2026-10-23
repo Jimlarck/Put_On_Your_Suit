@@ -28,6 +28,15 @@ try:
     tag = os.environ.get("CI_COMMIT_TAG")
     if tag and tag.removeprefix("v") != version:
         raise ValueError(f"Release tag {tag} does not match manifest version {version}")
+    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+    heading = f"## {version}"
+    if heading not in changelog:
+        raise ValueError(f"CHANGELOG.md has no '{heading}' section")
+    start = changelog.index(heading) + 1
+    end = next((i for i in range(start, len(changelog)) if changelog[i].startswith("## ")), len(changelog))
+    notes = "\n".join(changelog[start:end]).strip()
+    if not notes:
+        raise ValueError(f"CHANGELOG.md's '{heading}' section is empty")
     for path in native.rglob("*.json"):
         if not isinstance(json.loads(path.read_text(encoding="utf-8-sig")), list):
             raise ValueError(f"Expected record array: {path}")
@@ -57,6 +66,11 @@ try:
             artifact_url = f"{os.environ['CI_PROJECT_URL']}/-/jobs/{os.environ['CI_JOB_ID']}/artifacts/raw/{artifact_path}"
             (output.parent / "release.env").write_text(
                 f"INSTALL_ZIP_NAME={output.name}\nINSTALL_ZIP_URL={artifact_url}\n",
+                encoding="utf-8",
+            )
+            (output.parent / "release_notes.md").write_text(
+                f"{notes}\n\nInstall ZIP built from {os.environ['CI_COMMIT_SHA']}. "
+                "See the repository README for installation instructions.\n",
                 encoding="utf-8",
             )
         print(f"Install ZIP created: {output}")

@@ -11,9 +11,13 @@ workflow:
       when: never
     - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
 
+# Images are pinned by digest, so a moved tag can't change what a release runs. To update one, change the tag
+# and its digest together.
+default:
+  image: python:3.13-slim@sha256:57b29a7c050c4e679e4bea572e14b3965cf4b5839de2da49d55e49ffc4024f39
+
 check_source:
   stage: check
-  image: python:3.11-slim
   script:
     - python3 scripts/mod_tool.py check
 
@@ -30,13 +34,14 @@ install_zip:
     name: "put_on_your_suit-$CI_COMMIT_TAG"
     paths:
       - release/ci/*.zip
+      - release/ci/release_notes.md
     reports:
       dotenv: release/ci/release.env
     expire_in: never
 
 publish_release:
   stage: release
-  image: registry.gitlab.com/gitlab-org/cli:latest
+  image: registry.gitlab.com/gitlab-org/cli:v1.124.0@sha256:f6837b5aea075ca297281b554556d2fc4f8fb291ace6b48286790790dce622cd
   needs:
     - job: install_zip
       artifacts: true
@@ -47,7 +52,7 @@ publish_release:
   release:
     name: "Put On Your Suit $CI_COMMIT_TAG"
     tag_name: "$CI_COMMIT_TAG"
-    description: "Install ZIP built from $CI_COMMIT_SHA. See the repository README for installation instructions."
+    description: "./release/ci/release_notes.md"
     assets:
       links:
         - name: "$INSTALL_ZIP_NAME"
