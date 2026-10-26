@@ -7,6 +7,8 @@
     <AssemblyName>PutOnYourSuit</AssemblyName>
     <RootNamespace>PutOnYourSuit</RootNamespace>
     <Version>1.2.5</Version>
+    <!-- The DLL records where its debug file was built, so it names the project instead of a local folder. -->
+    <PathMap>$(MSBuildProjectDirectory)=PutOnYourSuit</PathMap>
     <GameDir Condition="'$(GameDir)' == '' and '$(OSTRANAUTS_GAME_DIR)' != ''">$(OSTRANAUTS_GAME_DIR)</GameDir>
     <GameManagedDir Condition="'$(GameDir)' != ''">$(GameDir)/Ostranauts_Data/Managed</GameManagedDir>
   </PropertyGroup>
