@@ -1,21 +1,19 @@
 # Put On Your Suit
 
-Right-click a working EVA suit and choose `Prepare For EVA`.
+Right-click a working EVA suit, respirator suit, or pressure suit and choose `Prepare For EVA`.
 
-The action first checks that the selected character can reach an undamaged EVA helmet, a charged Bingham EVA battery, and an undamaged O2 canister containing usable oxygen. Nothing is removed if one of those requirements cannot be met. An undamaged Bingham EVA CO2 filter is installed when available. If none can be found, preparation continues and the player receives a warning.
+EVA suits need a helmet, a Bingham-12 EVA Battery, and an O2 Bottle in reach. If one is missing, nothing gets taken off. An EVA CO2 Filter goes in when there is one.
 
-Once the check passes, conflicting clothes, shoes, headgear, and backpacks are removed. Removed items are packed into the worn backpack when they fit. Overflow is dropped nearby. The packed backpack is held in a free hand, or dropped nearby when both hands are unavailable. The selected suit and helmet are equipped, required components are installed into that suit, and its power is switched on.
+Respirator suits and pressure suits usually only need a helmet (with a few exceptions). They also get an O2 Bottle and a battery when they take them.
 
-Pressure suits and pressure-suit helmets are never selected. Damaged EVA suits do not show the prompt. Equipment carried by other characters or installed in other EVA suits is not taken.
+The Bingham-12 EVA Helmet and the Respirator Suit Helmet fit every suit.
+
+Clothes in the way go into the worn backpack. The backpack goes back on your back, except with the Bingham-12 EVA Suit, where it goes in a free hand, or on the floor when both hands are full.
 
 ## Install
 
-Requires BepInEx 5. Extract the ZIP into the Ostranauts game directory. Add `PutOnYourSuit` after `core` in `Ostranauts_Data/Mods/loading_order.json`.
+Requires BepInEx. Extract the ZIP into the Ostranauts game directory. Add `PutOnYourSuit` after `core` in `Ostranauts_Data/Mods/loading_order.json`. When upgrading, replace the old `PutOnYourSuit` mod folder and plugin DLL.
 
 ## Configuration
 
-After the plugin creates `BepInEx/config/com.jimlarck.putonyoursuit.cfg`, set `dropBackpack = true` under `[General]` to always drop the packed backpack. It defaults to `false`.
-
-## Compatibility
-
-Tested with game versions 1.0.0.7 to 1.0.1.4, with and without FFU:BR.
+Set `dropBackpack = true` under `[General]` in `BepInEx/config/com.jimlarck.putonyoursuit.cfg` to drop the backpack instead of holding it.

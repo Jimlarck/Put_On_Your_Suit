@@ -6,7 +6,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>PutOnYourSuit</AssemblyName>
     <RootNamespace>PutOnYourSuit</RootNamespace>
-    <Version>1.2.5</Version>
+    <Version>1.2.6</Version>
     <!-- The DLL records where its debug file was built, so it names the project instead of a local folder. -->
     <PathMap>$(MSBuildProjectDirectory)=PutOnYourSuit</PathMap>
     <GameDir Condition="'$(GameDir)' == '' and '$(OSTRANAUTS_GAME_DIR)' != ''">$(OSTRANAUTS_GAME_DIR)</GameDir>

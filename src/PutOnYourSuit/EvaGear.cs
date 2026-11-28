@@ -8,13 +8,14 @@ namespace PutOnYourSuit
     {
         internal const double MinimumO2 = 0.1;
         internal const double MinimumBatteryCharge = 0.02;
+        // either helmet seals either suit, the matching one only wins a tie
+        private const double MatchingHelmet = 1.0;
+        private const double OtherHelmet = 0.5;
 
-        private static CondTrigger evaHelmetTrigger;
-        private static CondTrigger evaBatteryTrigger;
+        private static CondTrigger helmetTrigger;
         private static CondTrigger evaBottleTrigger;
         private static CondTrigger evaFilterTrigger;
         private static CondTrigger allGearTrigger;
-        private static CondTrigger looseBatteryTrigger;
         private static CondTrigger looseBottleTrigger;
         private static CondTrigger looseFilterTrigger;
 
@@ -27,23 +28,23 @@ namespace PutOnYourSuit
                 return null;
             }
 
-            if (!suit.HasCond(ModIds.SuitCondition) || suit.HasCond(ModIds.DamagedCondition))
+            if (!SuitKind.IsSuit(suit) || suit.HasCond(ModIds.DamagedCondition))
             {
-                failure = "the selected EVA suit is damaged or incompatible";
+                failure = "the selected suit is damaged or incompatible";
                 return null;
             }
 
             CondOwner suitWearer = suit.RootParent("IsHuman");
             if (suitWearer != null && suitWearer != wearer)
             {
-                failure = "the selected EVA suit is being worn or carried by someone else";
+                failure = "the selected suit is being worn or carried by someone else";
                 return null;
             }
 
             LoadTriggers();
-            if (evaHelmetTrigger == null || evaBatteryTrigger == null ||
+            if (helmetTrigger == null ||
                 evaBottleTrigger == null || evaFilterTrigger == null ||
-                allGearTrigger == null || looseBatteryTrigger == null ||
+                allGearTrigger == null ||
                 looseBottleTrigger == null || looseFilterTrigger == null)
             {
                 failure = "required native EVA definitions are unavailable";
@@ -52,16 +53,17 @@ namespace PutOnYourSuit
 
             GearSearch gear = new GearSearch(wearer, suit);
 
-            EvaPlan plan = new EvaPlan();
+            SuitKind kind = SuitKind.Of(suit);
+            EvaPlan plan = new EvaPlan { Kind = kind };
 
             plan.Helmet = gear.FindBest(
-                evaHelmetTrigger,
+                helmetTrigger,
                 IsUsableHelmet,
-                delegate { return 1.0; },
+                delegate(CondOwner helmet) { return helmet.HasCond("IsEVAHelmet") == kind.EVA ? MatchingHelmet : OtherHelmet; },
                 skipPowerDevices: false);
             if (plan.Helmet == null)
             {
-                failure = "no reachable undamaged EVA helmet was found";
+                failure = "no reachable undamaged helmet was found";
                 return null;
             }
 
@@ -69,7 +71,7 @@ namespace PutOnYourSuit
 
             List<CondOwner> installedO2 = gear.FindInSuit(evaBottleTrigger);
             CondOwner usableO2 = FindFirst(installedO2, IsUsableO2);
-            if (usableO2 == null)
+            if (kind.TakesO2 && usableO2 == null)
             {
                 plan.O2ToRemove = FindFirst(installedO2, delegate(CondOwner item) { return item != null; });
                 plan.O2ToInstall = gear.FindBest(
@@ -77,24 +79,24 @@ namespace PutOnYourSuit
                     IsUsableO2,
                     GetO2Fill,
                     skipPowerDevices: false);
-                if (plan.O2ToInstall == null)
+                plan.MissingO2 = plan.O2ToInstall == null;
+                if (plan.MissingO2 && kind.EVA)
                 {
                     failure = "no reachable undamaged O2 canister with usable oxygen was found";
                     return null;
                 }
             }
 
-            List<CondOwner> installedBatteries = gear.FindInSuit(evaBatteryTrigger);
-            CondOwner usableBattery = FindFirst(installedBatteries, IsUsableBattery);
-            if (usableBattery == null)
+            if (kind.Battery != null && !kind.HasUsableBattery(suit))
             {
-                plan.BatteryToRemove = FindFirst(installedBatteries, delegate(CondOwner item) { return item != null; });
+                plan.BatteryToRemove = FindFirst(gear.FindInSuit(kind.Battery), delegate(CondOwner item) { return item != null; });
                 plan.BatteryToInstall = gear.FindBest(
-                    looseBatteryTrigger,
+                    kind.Battery,
                     IsUsableBattery,
                     GetBatteryCharge,
                     skipPowerDevices: true);
-                if (plan.BatteryToInstall == null)
+                plan.MissingBattery = plan.BatteryToInstall == null;
+                if (plan.MissingBattery && kind.EVA)
                 {
                     failure = "no reachable charged EVA battery was found";
                     return null;
@@ -103,7 +105,7 @@ namespace PutOnYourSuit
 
             List<CondOwner> installedFilters = gear.FindInSuit(evaFilterTrigger);
             CondOwner usableFilter = FindFirst(installedFilters, IsUsableFilter);
-            if (usableFilter == null)
+            if (kind.TakesFilter && usableFilter == null)
             {
                 plan.FilterToRemove = FindFirst(installedFilters, delegate(CondOwner item) { return item != null; });
                 plan.FilterToInstall = gear.FindBest(
@@ -124,7 +126,7 @@ namespace PutOnYourSuit
                 return null;
             }
 
-            CondTrigger trigger = DataHandler.GetCondTrigger("TIsEVASuit");
+            CondTrigger trigger = DataHandler.GetCondTrigger(ModIds.AnySuitTrigger);
             List<CondOwner> suits = wearer.GetCOsSafe(bAllowLocked: false, trigger);
             for (int i = 0; i < suits.Count; i++)
             {
@@ -147,11 +149,10 @@ namespace PutOnYourSuit
                 IsUsableO2) != null;
         }
 
-        internal static bool HasUsableBattery(CondOwner suit)
+        internal static bool HasUsableBattery(CondOwner suit, CondTrigger battery)
         {
-            LoadTriggers();
             return suit != null && FindFirst(
-                suit.GetCOsSafe(bAllowLocked: false, evaBatteryTrigger),
+                suit.GetCOsSafe(bAllowLocked: false, battery),
                 IsUsableBattery) != null;
         }
 
@@ -171,7 +172,7 @@ namespace PutOnYourSuit
                 return false;
             }
 
-            List<CondOwner> helmets = wearer.GetCOsSafe(bAllowLocked: false, evaHelmetTrigger);
+            List<CondOwner> helmets = wearer.GetCOsSafe(bAllowLocked: false, helmetTrigger);
             for (int i = 0; i < helmets.Count; i++)
             {
                 if (IsUsableHelmet(helmets[i]) &&
@@ -188,9 +189,6 @@ namespace PutOnYourSuit
         {
             if (suit == null || wearer == null || suit.HasCond(ModIds.DamagedCondition) ||
                 !SuitSlots.IsWorn(wearer, suit, "shirt_") ||
-                suit.HasCond("IsOff") ||
-                !HasUsableO2(suit) ||
-                !HasUsableBattery(suit) ||
                 !HasWornUsableHelmet(wearer) ||
                 !wearer.HasCond("IsAirtight") ||
                 !wearer.HasCond("IsBodySealed"))
@@ -198,20 +196,28 @@ namespace PutOnYourSuit
                 return false;
             }
 
+            SuitKind kind = SuitKind.Of(suit);
+            if (!kind.HasUsableO2(suit) || !kind.HasUsableBattery(suit) ||
+                (kind.Battery != null && suit.HasCond("IsOff")))
+            {
+                return false;
+            }
+
+            return !kind.EVA || PumpReady(suit);
+        }
+
+        internal static bool PumpReady(CondOwner suit)
+        {
             CondTrigger pumpTrigger = DataHandler.GetCondTrigger("TIsReadyPumpAirEVA");
             return pumpTrigger != null && pumpTrigger.Triggered(suit);
         }
 
         private static void LoadTriggers()
         {
-            if (evaHelmetTrigger == null)
+            if (helmetTrigger == null && DataHandler.dictCTs != null &&
+                DataHandler.dictCTs.ContainsKey(ModIds.HelmetTrigger))
             {
-                evaHelmetTrigger = DataHandler.GetCondTrigger("TIsEVAHelmet");
-            }
-
-            if (evaBatteryTrigger == null)
-            {
-                evaBatteryTrigger = DataHandler.GetCondTrigger("TIsFitContainerEVABattery");
+                helmetTrigger = DataHandler.GetCondTrigger(ModIds.HelmetTrigger);
             }
 
             if (evaBottleTrigger == null)
@@ -228,11 +234,6 @@ namespace PutOnYourSuit
                 DataHandler.dictCTs.ContainsKey(ModIds.AllGearTrigger))
             {
                 allGearTrigger = DataHandler.GetCondTrigger(ModIds.AllGearTrigger);
-            }
-
-            if (looseBatteryTrigger == null)
-            {
-                looseBatteryTrigger = DataHandler.GetCondTrigger(ModIds.LooseBatteryTrigger);
             }
 
             if (looseBottleTrigger == null)
@@ -457,7 +458,7 @@ namespace PutOnYourSuit
             CondOwner parent = item.objCOParent;
             while (parent != null)
             {
-                if (parent != selectedSuit && parent.HasCond(ModIds.SuitCondition))
+                if (parent != selectedSuit && SuitKind.IsSuit(parent))
                 {
                     return false;
                 }
@@ -505,7 +506,7 @@ namespace PutOnYourSuit
 
         private static bool IsUsableHelmet(CondOwner helmet)
         {
-            return helmet != null && helmet.HasCond("IsEVAHelmet") && !helmet.HasCond(ModIds.DamagedCondition);
+            return helmet != null && !helmet.HasCond(ModIds.DamagedCondition);
         }
 
         private static bool IsUsableO2(CondOwner bottle)

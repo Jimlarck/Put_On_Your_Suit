@@ -2,6 +2,8 @@ namespace PutOnYourSuit
 {
     internal sealed class EvaPlan
     {
+        internal SuitKind Kind { get; set; }
+
         internal CondOwner Helmet { get; set; }
 
         internal bool HelmetIsWorn { get; set; }
@@ -19,5 +21,9 @@ namespace PutOnYourSuit
         internal CondOwner FilterToInstall { get; set; }
 
         internal bool MissingFilter { get; set; }
+
+        internal bool MissingO2 { get; set; }
+
+        internal bool MissingBattery { get; set; }
     }
 }

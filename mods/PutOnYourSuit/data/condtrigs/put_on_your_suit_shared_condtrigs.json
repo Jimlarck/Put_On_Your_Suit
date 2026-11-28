@@ -5,13 +5,40 @@
     "fChance": 1.0,
     "fCount": 1.0,
     "aReqs": [
-      "IsEVASuit"
+      "IsEVASuit",
+      "IsPSSuit"
     ],
     "aForbids": [
       "IsDamaged"
     ],
     "aTriggers": [],
-    "bAND": true
+    "bAND": false
+  },
+  {
+    "strName": "PutOnYourSuit_TIsSuit",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [
+      "IsEVASuit",
+      "IsPSSuit"
+    ],
+    "aForbids": [],
+    "aTriggers": [],
+    "bAND": false
+  },
+  {
+    "strName": "PutOnYourSuit_TIsSuitHelmet",
+    "strCondName": "",
+    "fChance": 1.0,
+    "fCount": 1.0,
+    "aReqs": [
+      "IsEVAHelmet",
+      "IsPSHelmet"
+    ],
+    "aForbids": [],
+    "aTriggers": [],
+    "bAND": false
   },
   {
     "strName": "PutOnYourSuit_TIsEVAComponent",
@@ -22,6 +49,7 @@
     "aForbids": [],
     "aTriggers": [
       "PutOnYourSuit_TIsLooseEVABattery",
+      "PutOnYourSuit_TIsLoosePSBattery",
       "PutOnYourSuit_TIsLooseEVABottle",
       "PutOnYourSuit_TIsLooseEVAFilter"
     ],
@@ -35,8 +63,9 @@
     "aReqs": [],
     "aForbids": [],
     "aTriggers": [
-      "TIsEVAHelmet",
+      "PutOnYourSuit_TIsSuitHelmet",
       "PutOnYourSuit_TIsLooseEVABattery",
+      "PutOnYourSuit_TIsLoosePSBattery",
       "PutOnYourSuit_TIsLooseEVABottle",
       "PutOnYourSuit_TIsLooseEVAFilter"
     ],

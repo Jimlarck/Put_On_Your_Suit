@@ -16,14 +16,15 @@ namespace PutOnYourSuit
             int changed = 0;
             foreach (JsonCondOwner owner in DataHandler.dictCOs.Values)
             {
-                if (HasStartingCondition(owner, ModIds.SuitCondition) &&
+                if ((HasStartingCondition(owner, ModIds.EVASuitCondition) ||
+                     HasStartingCondition(owner, ModIds.PSSuitCondition)) &&
                     !HasStartingCondition(owner, ModIds.DamagedCondition))
                 {
                     changed += AddAction(owner, ModIds.PrepareOpener);
                 }
             }
 
-            log.LogInfo("Prepare For EVA added to " + changed + " working EVA suit definition(s).");
+            log.LogInfo("Prepare For EVA added to " + changed + " working suit definition(s).");
         }
 
         private static bool HasRequiredData(ManualLogSource log)
@@ -45,6 +46,8 @@ namespace PutOnYourSuit
             }
 
             if (!DataHandler.dictCTs.ContainsKey(ModIds.SuitTrigger) ||
+                !DataHandler.dictCTs.ContainsKey(ModIds.AnySuitTrigger) ||
+                !DataHandler.dictCTs.ContainsKey(ModIds.HelmetTrigger) ||
                 !DataHandler.dictCTs.ContainsKey(ModIds.ComponentTrigger) ||
                 !DataHandler.dictCTs.ContainsKey(ModIds.AllGearTrigger) ||
                 !DataHandler.dictCTs.ContainsKey(ModIds.LooseBatteryTrigger) ||

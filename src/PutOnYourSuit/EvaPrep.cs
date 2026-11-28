@@ -53,10 +53,21 @@ namespace PutOnYourSuit
 
             if (plan.MissingFilter)
             {
-                wearer.LogMessage(
-                    "Warning: no usable Bingham EVA CO2 filter was found. Preparation will continue without one.",
-                    "Bad",
-                    wearer.strID);
+                Warn(wearer, "no usable Bingham EVA CO2 filter was found. Preparation will continue without one.");
+            }
+
+            if (!plan.Kind.TakesO2)
+            {
+                Warn(wearer, suit.strNameFriendly + " has no O2 supply, only the air sealed inside it.");
+            }
+            else if (plan.MissingO2)
+            {
+                Warn(wearer, "no usable O2 canister was found. Preparation will continue without one.");
+            }
+
+            if (plan.MissingBattery)
+            {
+                Warn(wearer, "no charged battery was found for " + suit.strNameFriendly + ". Preparation will continue without one.");
             }
 
             Interaction previous = null;
@@ -93,7 +104,7 @@ namespace PutOnYourSuit
             CondOwner suit = EvaGear.FindWornSuit(wearer, session.SuitId);
             if (suit == null)
             {
-                wearer.LogMessage("Could not install " + component.strNameFriendly + ": the selected EVA suit is not being worn.", "Bad", wearer.strID);
+                wearer.LogMessage("Could not install " + component.strNameFriendly + ": the selected suit is not being worn.", "Bad", wearer.strID);
                 return;
             }
 
@@ -110,7 +121,7 @@ namespace PutOnYourSuit
                 DropNearby(wearer, inventoryOverflow, originalShip);
             }
 
-            wearer.LogMessage("Could not install " + component.strNameFriendly + " in the selected EVA suit.", "Bad", wearer.strID);
+            wearer.LogMessage("Could not install " + component.strNameFriendly + " in the selected suit.", "Bad", wearer.strID);
         }
 
         internal static void Check(CondOwner wearer)
@@ -123,29 +134,30 @@ namespace PutOnYourSuit
             CondOwner suit = EvaGear.FindWornSuit(wearer, session.SuitId);
             if (suit == null)
             {
-                Fail(wearer, "the selected EVA suit is not being worn");
+                Fail(wearer, "the selected suit is not being worn");
                 return;
             }
 
+            SuitKind kind = SuitKind.Of(suit);
             List<string> missing = new List<string>();
             if (suit.HasCond(ModIds.DamagedCondition))
             {
                 missing.Add("an undamaged suit");
             }
 
-            if (!EvaGear.HasUsableO2(suit))
+            if (kind.EVA && !kind.HasUsableO2(suit))
             {
                 missing.Add("usable O2");
             }
 
-            if (!EvaGear.HasUsableBattery(suit))
+            if (kind.EVA && !kind.HasUsableBattery(suit))
             {
                 missing.Add("a charged EVA battery");
             }
 
             if (!EvaGear.HasWornUsableHelmet(wearer))
             {
-                missing.Add("an equipped EVA helmet");
+                missing.Add("an equipped helmet");
             }
 
             if (missing.Count > 0)
@@ -154,28 +166,33 @@ namespace PutOnYourSuit
                 return;
             }
 
-            if (suit.HasCond("IsOff"))
+            // the plain Pathfinder suits are IsOff for good, they have no power to switch
+            if (kind.Battery != null && suit.HasCond("IsOff"))
             {
-                if (session.PowerChecks < 2 && TurnOn(suit))
+                if (kind.HasUsableBattery(suit) && session.PowerChecks < 2 && TurnOn(suit))
                 {
                     session.PowerChecks++;
                     Queue(wearer, wearer, ModIds.ReadyCheck, previous: null);
                     return;
                 }
 
-                Fail(wearer, "the EVA suit did not power on");
-                return;
+                if (kind.EVA)
+                {
+                    Fail(wearer, "the EVA suit did not power on");
+                    return;
+                }
+
+                Warn(wearer, suit.strNameFriendly + " is not powered.");
             }
 
-            CondTrigger pumpTrigger = DataHandler.GetCondTrigger("TIsReadyPumpAirEVA");
-            if (pumpTrigger == null || !pumpTrigger.Triggered(suit) ||
+            if ((kind.EVA && !EvaGear.PumpReady(suit)) ||
                 !wearer.HasCond("IsAirtight") || !wearer.HasCond("IsBodySealed"))
             {
                 Fail(wearer, "the suit is not sealed or its air pump is not ready");
                 return;
             }
 
-            if (!EvaGear.HasUsableFilter(suit))
+            if (kind.TakesFilter && !EvaGear.HasUsableFilter(suit))
             {
                 wearer.LogMessage("EVA preparation complete without a usable CO2 filter.", "Good", wearer.strID);
             }
@@ -248,13 +265,20 @@ namespace PutOnYourSuit
 
         private static bool TurnOn(CondOwner suit)
         {
-            Interaction powerOn = DataHandler.GetInteraction("MSEVASwitchOnAllow");
+            // 1.1.0.0 suits each have their own switch, and MSEVASwitchOnAllow turns any of them into an OutfitEVA01
+            string switchOn = suit.Pwr?.jsonPI?.strIntPowerOn;
+            Interaction powerOn = switchOn != null ? DataHandler.GetInteraction(switchOn) : null;
             if (powerOn == null || !powerOn.Triggered(suit, suit))
             {
                 return false;
             }
 
             return suit.QueueInteraction(suit, powerOn, bInsert: true);
+        }
+
+        private static void Warn(CondOwner wearer, string warning)
+        {
+            wearer.LogMessage("Warning: " + warning, "Bad", wearer.strID);
         }
 
         private static void Fail(CondOwner wearer, string reason)

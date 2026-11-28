@@ -6,20 +6,22 @@ namespace PutOnYourSuit
 {
     internal static class SuitSlots
     {
+        private const string BackSlot = "back";
+
         internal static bool Clear(
             CondOwner suit,
             CondOwner helmet,
             CondOwner wearer,
-            out CondOwner packedBackpack)
+            out CondOwner usedBackpack)
         {
-            packedBackpack = null;
+            usedBackpack = null;
             if (suit == null || wearer == null || wearer.compSlots == null || wearer.ship == null)
             {
                 Plugin.ModLog?.LogWarning("Prepare For EVA could not resolve the suit, wearer, slots, or ship.");
                 return false;
             }
 
-            if (!suit.HasCond(ModIds.SuitCondition) || !wearer.HasCond("IsHuman"))
+            if (!SuitKind.IsSuit(suit) || !wearer.HasCond("IsHuman"))
             {
                 Plugin.ModLog?.LogWarning("Prepare For EVA received invalid interaction roles.");
                 return false;
@@ -28,6 +30,7 @@ namespace PutOnYourSuit
             List<string> requiredSlots = new List<string>();
             HashSet<string> seenSlots = new HashSet<string>(StringComparer.Ordinal);
             AddItemSlots(suit, "shirt_", requiredSlots, seenSlots);
+            int suitSlotCount = requiredSlots.Count;
             AddItemSlots(helmet, "head_", requiredSlots, seenSlots);
             if (requiredSlots.Count == 0)
             {
@@ -35,7 +38,7 @@ namespace PutOnYourSuit
                 return false;
             }
 
-            List<CondOwner> blockers = FindBlockers(wearer.compSlots, requiredSlots, suit, helmet);
+            List<CondOwner> blockers = FindBlockers(wearer.compSlots, requiredSlots, suitSlotCount, suit, helmet);
             for (int i = 0; i < blockers.Count; i++)
             {
                 if (blockers[i].bSlotLocked)
@@ -45,7 +48,7 @@ namespace PutOnYourSuit
                 }
             }
 
-            CondOwner backpack = FindWornBackpack(wearer, blockers);
+            CondOwner backpack = FindBackpack(wearer, blockers);
             bool removeBackpack = backpack != null && blockers.Contains(backpack);
             bool backpackChanged = false;
             try
@@ -86,16 +89,23 @@ namespace PutOnYourSuit
                 }
 
                 wearer.ship.AddCO(removedBackpack, bTiles: true);
-                packedBackpack = removedBackpack;
             }
 
+            usedBackpack = backpack;
             return true;
         }
 
         internal static void FinishBackpack(CondOwner wearer, CondOwner backpack)
         {
-            if (wearer == null || backpack == null || backpack.bDestroyed)
+            if (wearer == null || backpack == null || backpack.bDestroyed ||
+                IsInSlot(wearer, backpack, BackSlot))
             {
+                return;
+            }
+
+            if (TryWearOnBack(wearer, backpack))
+            {
+                wearer.LogMessage("You put your backpack back on", "Neutral", wearer.strID);
                 return;
             }
 
@@ -191,9 +201,11 @@ namespace PutOnYourSuit
             }
         }
 
+        // the CDA suit takes heldL too, so a helmet held there has to move like anything else
         private static List<CondOwner> FindBlockers(
             Slots slots,
             List<string> requiredSlots,
+            int suitSlotCount,
             CondOwner suit,
             CondOwner helmet)
         {
@@ -208,10 +220,11 @@ namespace PutOnYourSuit
                     continue;
                 }
 
+                CondOwner helmetStays = i >= suitSlotCount ? helmet : null;
                 for (int itemIndex = 0; itemIndex < slot.aCOs.Length; itemIndex++)
                 {
                     CondOwner item = slot.aCOs[itemIndex];
-                    if (item != null && item != suit && item != helmet && seen.Add(item))
+                    if (item != null && item != suit && item != helmetStays && seen.Add(item))
                     {
                         blockers.Add(item);
                     }
@@ -221,7 +234,7 @@ namespace PutOnYourSuit
             return blockers;
         }
 
-        private static CondOwner FindWornBackpack(CondOwner wearer, List<CondOwner> blockers)
+        private static CondOwner FindBackpack(CondOwner wearer, List<CondOwner> blockers)
         {
             for (int i = 0; i < blockers.Count; i++)
             {
@@ -237,22 +250,28 @@ namespace PutOnYourSuit
                 bAllowLocked: true,
                 objCondTrig: null);
             HashSet<CondOwner> seen = new HashSet<CondOwner>();
+            CondOwner heldBackpack = null;
             for (int i = 0; i < wornItems.Count; i++)
             {
                 CondOwner item = wornItems[i];
-                if (item == null || !seen.Add(item) || item.objCOParent != wearer ||
-                    item.slotNow == null || item.slotNow.bHoldSlot)
+                if (item == null || !seen.Add(item) || item.slotNow == null ||
+                    item.objContainer == null || !item.HasCond("IsBackpack"))
                 {
                     continue;
                 }
 
-                if (item.objContainer != null && item.HasCond("IsBackpack"))
+                if (!item.slotNow.bHoldSlot && item.objCOParent == wearer)
                 {
                     return item;
                 }
+
+                if (item.slotNow.bHoldSlot && heldBackpack == null)
+                {
+                    heldBackpack = item;
+                }
             }
 
-            return null;
+            return heldBackpack;
         }
 
         private static bool PackOrDrop(CondOwner wearer, CondOwner backpack, CondOwner item)
@@ -317,8 +336,8 @@ namespace PutOnYourSuit
 
         private static bool TryHold(CondOwner wearer, CondOwner backpack)
         {
-            if (IsHeldInSlot(wearer, backpack, "heldL") ||
-                IsHeldInSlot(wearer, backpack, "heldR"))
+            if (IsInSlot(wearer, backpack, "heldL") ||
+                IsInSlot(wearer, backpack, "heldR"))
             {
                 return true;
             }
@@ -335,7 +354,26 @@ namespace PutOnYourSuit
             return false;
         }
 
-        private static bool IsHeldInSlot(
+        private static bool TryWearOnBack(CondOwner wearer, CondOwner backpack)
+        {
+            Slot back = wearer.compSlots.GetSlot(BackSlot);
+            if (back == null || back.OpenSpaces(backpack, bAuto: false) < backpack.StackCount)
+            {
+                return false;
+            }
+
+            Detach(backpack);
+            if (wearer.compSlots.SlotItem(BackSlot, backpack, bAuto: false) &&
+                IsInSlot(wearer, backpack, BackSlot))
+            {
+                return true;
+            }
+
+            Detach(backpack);
+            return false;
+        }
+
+        private static bool IsInSlot(
             CondOwner wearer,
             CondOwner backpack,
             string slotName)
@@ -358,7 +396,7 @@ namespace PutOnYourSuit
                 return false;
             }
 
-            if (IsHeldInSlot(wearer, backpack, slotName))
+            if (IsInSlot(wearer, backpack, slotName))
             {
                 return true;
             }
