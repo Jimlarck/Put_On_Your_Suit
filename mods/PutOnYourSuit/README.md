@@ -2,13 +2,11 @@
 
 Right-click a working EVA suit, respirator suit, or pressure suit and choose `Prepare For EVA`.
 
-EVA suits need a helmet, a Bingham-12 EVA Battery, and an O2 Bottle in reach. If one is missing, nothing gets taken off. An EVA CO2 Filter goes in when there is one.
+For an EVA suit it finds a helmet, a Bingham-12 EVA Battery and an O2 Bottle in reach, plus an EVA CO2 Filter if there's one. If it can't find one of the first 3 it won't take anything off you.
 
-Respirator suits and pressure suits usually only need a helmet (with a few exceptions). They also get an O2 Bottle and a battery when they take them.
+Respirator suits and pressure suits mostly only take a helmet, and they get an O2 Bottle and a battery too if they use them. The Bingham-12 EVA Helmet and the Respirator Suit Helmet work with any suit.
 
-The Bingham-12 EVA Helmet and the Respirator Suit Helmet fit every suit.
-
-Clothes in the way go into the worn backpack. The backpack goes back on your back, except with the Bingham-12 EVA Suit, where it goes in a free hand, or on the floor when both hands are full.
+Your clothes go into the backpack you're wearing and the backpack goes back on after. With the Bingham-12 EVA Suit it goes in your hand instead (or on the floor if both hands are full) because that suit covers your back.
 
 ## Install
 
