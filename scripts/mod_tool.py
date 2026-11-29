@@ -20,6 +20,7 @@ parser = argparse.ArgumentParser(description="Build a local mod install ZIP.")
 parser.add_argument("command", choices=("build", "check"))
 parser.add_argument("--game-dir", default=os.environ.get("OSTRANAUTS_GAME_DIR"))
 parser.add_argument("--output-dir", type=Path, help="Output directory (default: release/<version>)")
+parser.add_argument("--tag", help="Release tag to check against the version, also writes release_notes.md")
 args = parser.parse_args()
 try:
     manifest = json.loads((native / "mod_info.json").read_text(encoding="utf-8-sig"))
@@ -29,7 +30,7 @@ try:
     project_version = ElementTree.parse(project).findtext("./PropertyGroup/Version")
     if version != project_version:
         raise ValueError(f"Manifest version {version} does not match project version {project_version}")
-    tag = os.environ.get("CI_COMMIT_TAG")
+    tag = args.tag
     if tag and tag.removeprefix("v") != version:
         raise ValueError(f"Release tag {tag} does not match manifest version {version}")
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
@@ -80,15 +81,11 @@ try:
         if leaks:
             output.unlink()
             raise ValueError("Local paths in the install ZIP: " + ", ".join(leaks))
-        if os.environ.get("CI_JOB_ID"):
-            artifact_path = output.relative_to(root).as_posix()
-            artifact_url = f"{os.environ['CI_PROJECT_URL']}/-/jobs/{os.environ['CI_JOB_ID']}/artifacts/raw/{artifact_path}"
-            (output.parent / "release.env").write_text(
-                f"INSTALL_ZIP_NAME={output.name}\nINSTALL_ZIP_URL={artifact_url}\n",
-                encoding="utf-8",
-            )
+        if tag:
+            commit = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True,
+                                    text=True, cwd=root).stdout.strip()
             (output.parent / "release_notes.md").write_text(
-                f"{notes}\n\nInstall ZIP built from {os.environ['CI_COMMIT_SHA']}. "
+                f"{notes}\n\nInstall ZIP built from {commit}. "
                 "See the repository README for installation instructions.\n",
                 encoding="utf-8",
             )

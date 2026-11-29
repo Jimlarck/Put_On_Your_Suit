@@ -2,7 +2,7 @@
 
 Adds Prepare For EVA to working EVA suits, respirator suits, and pressure suits. Automatically collects all required items for an EVA, packs your clothes into a worn backpack and equips your suit. Requires BepInEx.
 
-[Download ZIP](https://gitlab.com/jimlarck-src/ostranaut-mods/Put_On_Your_Suit/-/releases)
+[Download ZIP](https://gitlab.com/jimlarck-src/ostranaut-mods/Put_On_Your_Suit/-/releases/permalink/latest/downloads/Put_On_Your_Suit.zip) | [Mirror](https://github.com/Jimlarck/Put_On_Your_Suit/releases/latest/download/Put_On_Your_Suit.zip)
 
 [Mod details](mods/PutOnYourSuit/README.md)
 

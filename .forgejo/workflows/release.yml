@@ -1,0 +1,23 @@
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ostranauts
+    steps:
+      - name: Checkout
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
+          git checkout -q --force FETCH_HEAD
+          git clean -q -ffdx
+      - name: Build
+        run: python3 scripts/mod_tool.py build --output-dir release/ci --tag "$GITHUB_REF_NAME"
+      - name: Publish
+        run: mod-release release/ci "Put On Your Suit"
+        env:
+          FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GL_RELEASE_TOKEN: ${{ secrets.GL_RELEASE_TOKEN }}
+          GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
